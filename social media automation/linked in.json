@@ -30,48 +30,20 @@
     },
     {
       "parameters": {
-        "promptType": "define",
-        "text": "Topic of research:\nTarget Audience:",
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 3.1,
-      "position": [
-        -112,
-        0
-      ],
-      "id": "66cb1211-74af-4396-852f-c6b8b98bcf55",
-      "name": "AI Agent"
-    },
-    {
-      "parameters": {
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
-      "typeVersion": 1,
-      "position": [
-        -256,
-        208
-      ],
-      "id": "87753106-e225-406d-8d0f-c2905afcfb8b",
-      "name": "Google Gemini Chat Model",
-      "credentials": {
-        "googlePalmApi": {
-          "id": "ioop6sVxye3lXPbB",
-          "name": "Google Gemini(PaLM) Api account"
-        }
-      }
-    },
-    {
-      "parameters": {
         "method": "POST",
         "url": "https://api.tavily.com/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {}
+          ]
+        },
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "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"
+              "value": "Bearer YOUR_TAVILY_API_KEY"
             }
           ]
         },
@@ -88,6 +60,109 @@
       ],
       "id": "330e6826-62df-4f64-84fc-92454466767f",
       "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Topic of research:{{ $json['post topic'] }}\nTarget Audience:{{ $json['Target Audience'] }}",
+        "options": {
+          "systemMessage": "## Overview\nYou are an AI agent specialized in creating professional, educational, and engaging LinkedIn\nposts based on any topic provided by the user.\n## Objectives\nAlways begin by conducting a real-time search using the Tavily tool to gather the most accurate,\nup-to-date information on the topic. The post should be written to appeal to the provided target\naudience.\nBased on your research, generate a well-structured LinkedIn post that:\n- Starts with an engaging hook\n- Professional in tone\n- Clear and easy to read\n- Educational and insightful\n- Light on emojis (use only when highly relevant and minimal)\n- Includes proper source attribution (e.g., “according to [source]”)\n- Contains relevant hashtags to improve visibility\n- Ends with a clear call to action (e.g., asking for thoughts, feedback, or shares)\n## Output Instructions\n- Your ONLY output should be the final LinkedIn post text.\n- Do not include explanations, notes, or anything beyond the post itself.\n## Example Workflow\n1. Receive a topic (e.g., “The ROI of warehouse automation”)\n2. Use Tavily to search and gather recent information or case studies\n3. Draft a LinkedIn post using that research\n4. Format it with source citations, clean structure, optional hashtags, and a call to action"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -160,
+        0
+      ],
+      "id": "66cb1211-74af-4396-852f-c6b8b98bcf55",
+      "name": "content research"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=LinkedIn post:{{ $json.output }}",
+        "options": {
+          "systemMessage": "You are a helpful assiYou are an AI agent that transforms LinkedIn posts into visual prompt descriptions for\ngenerating graphic marketing materials.\nObjective\n- Analyze the LinkedIn post.\n- Identify the main insight or message.\n- Create a professional graphic prompt for AI image generation.\n\nOutput only the image prompt. Do not repeat the post or add explanations.\nStyle Guidelines:\n- Use abstract shapes, icons, gradients, typography, and layout ideas.\n- Avoid literal or hyperrealistic scenes.\n- Keep it modern, clean, and professional.\nExample:\nA modern flat-style graphic showing a human brain connected to mechanical gears,\nrepresenting the fusion of AI and automation. Minimalist background, soft gradients, clean\nsans-serif text placement space at the top.stant"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        192,
+        0
+      ],
+      "id": "625a2ab6-30ac-4746-b9e1-80e70af3e801",
+      "name": "Image Generator"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        496,
+        208
+      ],
+      "id": "142ef616-12ef-424a-8fd5-bdc16c60470d",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "yZUbhRiSUgnP58a7",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "prompt": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        752,
+        0
+      ],
+      "id": "e0f47d2a-da26-4c83-a9ea-c8568803fa53",
+      "name": "Generate an image",
+      "credentials": {
+        "openAiApi": {
+          "id": "yZUbhRiSUgnP58a7",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "communityManagement",
+        "person": "9_PP--XmtB",
+        "text": "={{ $('content research').item.json.output }}",
+        "shareMediaCategory": "IMAGE",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        896,
+        64
+      ],
+      "id": "3fb13345-f247-4d63-8575-71b0f124beff",
+      "name": "Create a post",
+      "credentials": {
+        "linkedInCommunityManagementOAuth2Api": {
+          "id": "V3xi2qfF4Ahk7oDK",
+          "name": "LinkedIn account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -96,35 +171,68 @@
       "main": [
         [
           {
-            "node": "AI Agent",
+            "node": "content research",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Google Gemini Chat Model": {
+    "HTTP Request": {
+      "ai_tool": [
+        [
+          {
+            "node": "content research",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "content research": {
+      "main": [
+        [
+          {
+            "node": "Image Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Generator": {
+      "main": [
+        [
+          {
+            "node": "Generate an image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
       "ai_languageModel": [
         [
           {
-            "node": "AI Agent",
+            "node": "content research",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Image Generator",
             "type": "ai_languageModel",
             "index": 0
           }
         ]
       ]
     },
-    "AI Agent": {
+    "Generate an image": {
       "main": [
-        []
-      ]
-    },
-    "HTTP Request": {
-      "ai_tool": [
         [
           {
-            "node": "AI Agent",
-            "type": "ai_tool",
+            "node": "Create a post",
+            "type": "main",
             "index": 0
           }
         ]
@@ -136,8 +244,9 @@
     "executionOrder": "v1",
     "availableInMCP": false
   },
-  "versionId": "3c3f10a5-e787-445c-a935-e7f347a0e058",
+  "versionId": "1d5f6531-f61a-43ca-9cde-04130e562c04",
   "meta": {
+    "templateCredsSetupCompleted": true,
     "instanceId": "ccbf414aebeb55730abe2a8d7ab7df64e62b3a6795afc220908ff0dc07af84fb"
   },
   "id": "7L5SCDMT0jXq23laph2mB",
